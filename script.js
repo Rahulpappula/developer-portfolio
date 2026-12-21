@@ -1,3 +1,5 @@
+import Chart from 'chart.js/auto';
+
 const GITHUB_USERNAME = 'Rahulpappula';
 
 document.getElementById('year').textContent = new Date().getFullYear();
@@ -133,33 +135,98 @@ function addGlassInteractions(){
 async function loadProjects(){
   try{
     const res = await fetch('data/projects.json');
+    if(!res.ok) throw new Error('Projects fetch failed');
     const projects = await res.json();
     const grid = document.getElementById('projects-grid');
     grid.innerHTML = '';
-    projects.forEach(p => {
-      const el = document.createElement('article'); el.className='project-card';
-      el.innerHTML = `
-        <div class="project-top"><span class="project-index">0${projects.indexOf(p)+1}</span><span class="project-arrow">↗</span></div>
-        <h3>${p.title}</h3><p>${p.description}</p>
-        <div class="tags">${p.tech.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
-        <div class="actions">${p.live?`<a class="text-link" href="${p.live}" target="_blank" rel="noopener">Live demo <span>↗</span></a>`:''}${p.repo?`<a class="text-link" href="${p.repo}" target="_blank" rel="noopener">Source <span>↗</span></a>`:''}</div>
-      `;
+    if(!Array.isArray(projects)) throw new Error('Projects data must be an array');
+    projects.forEach((project, index) => {
+      const el = document.createElement('article');
+      el.className = 'project-card';
+
+      const top = document.createElement('div');
+      top.className = 'project-top';
+      const projectIndex = document.createElement('span');
+      projectIndex.className = 'project-index';
+      projectIndex.textContent = `0${index + 1}`;
+      const arrow = document.createElement('span');
+      arrow.className = 'project-arrow';
+      arrow.textContent = '↗';
+      top.append(projectIndex, arrow);
+
+      const title = document.createElement('h3');
+      title.textContent = project.title ?? '';
+      const description = document.createElement('p');
+      description.textContent = project.description ?? '';
+
+      const tags = document.createElement('div');
+      tags.className = 'tags';
+      (Array.isArray(project.tech) ? project.tech : []).forEach(technology => {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = technology;
+        tags.appendChild(tag);
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      [['live', 'Live demo'], ['repo', 'Source']].forEach(([key, label]) => {
+        const destination = safeExternalUrl(project[key]);
+        if(!destination) return;
+        const link = document.createElement('a');
+        link.className = 'text-link';
+        link.href = destination;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.append(document.createTextNode(label + ' '));
+        const linkArrow = document.createElement('span');
+        linkArrow.textContent = '↗';
+        link.appendChild(linkArrow);
+        actions.appendChild(link);
+      });
+
+      el.append(top, title, description, tags, actions);
       grid.appendChild(el);
     });
   }catch(e){console.error('Could not load projects',e)}
 }
 
+function safeExternalUrl(value){
+  if(typeof value !== 'string' || !value) return null;
+  try{
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  }catch{
+    return null;
+  }
+}
+
 async function loadBlog(){
   try{
     const res = await fetch('data/blog.json');
+    if(!res.ok) throw new Error('Blog fetch failed');
     const posts = await res.json();
     const node = document.getElementById('blog-list');
     node.innerHTML = '';
+    if(!Array.isArray(posts)) throw new Error('Blog data must be an array');
     posts.forEach(post=>{
-      const el = document.createElement('article'); el.className='post';
-      el.innerHTML = `
-        <div class="meta"><span>${post.date}</span><span>${post.readTime} read</span></div><h4>${post.title}</h4><p>${post.excerpt}</p><span class="post-arrow">↗</span>
-      `;
+      const el = document.createElement('article');
+      el.className = 'post';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const date = document.createElement('span');
+      date.textContent = post.date ?? '';
+      const readTime = document.createElement('span');
+      readTime.textContent = `${post.readTime ?? ''} read`;
+      meta.append(date, readTime);
+      const title = document.createElement('h4');
+      title.textContent = post.title ?? '';
+      const excerpt = document.createElement('p');
+      excerpt.textContent = post.excerpt ?? '';
+      const arrow = document.createElement('span');
+      arrow.className = 'post-arrow';
+      arrow.textContent = '↗';
+      el.append(meta, title, excerpt, arrow);
       node.appendChild(el);
     });
   }catch(e){console.error('Could not load blog',e)}
